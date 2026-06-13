@@ -102,19 +102,3 @@ Applied to every protected route — validates token, runs risk engine, blocks i
 | `/logout` | POST | Terminate session and delete cookie |
 
 ---
-
-## Resume Description
-
-> *Developed S2G (Session Security Gateway), an adaptive browser session protection framework to prevent cookie hijacking and unauthorized session replay attacks. Implemented Fernet-encrypted session tokens, SHA-256 device fingerprinting, IP change detection, and a risk scoring engine (0–100) that automatically terminates suspicious sessions. Built with Flask, Python cryptography library, and a real-time security monitoring dashboard.*
-
-**Tech Stack:** Python · Flask · Fernet/AES Encryption · SHA-256 Hashing · HTML/CSS/JavaScript
-
----
-
-## Interview Questions You Can Answer
-
-- **How does session hijacking work?** Attacker steals cookie via XSS/MITM and replays it.
-- **Why HttpOnly cookies?** Prevents JavaScript from reading the cookie — blocks XSS theft.
-- **What is device fingerprinting?** Hashing browser attributes to create a unique device ID; session is invalidated if the fingerprint changes.
-- **How does the risk score work?** Each anomaly (IP change, fingerprint mismatch, timeout) adds points. ≥50 = block.
-- **Difference between JWT and this?** JWTs are signed but not encrypted by default and don't do fingerprint validation. This adds both encryption + device binding.

@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>S2G — Security Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c18;
+    color: #e2e8f0;
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 32px;
+    background: rgba(10,14,30,0.95);
+    border-bottom: 1px solid rgba(0,200,255,0.1);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .nav-logo { display: flex; align-items: center; gap: 10px; }
+  .nav-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #00c8ff, #0066ff);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .nav-title { font-size: 16px; font-weight: 700; color: #fff; }
+  .nav-sub { font-size: 10px; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .nav-right { display: flex; align-items: center; gap: 16px; }
+  .nav-user {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-size: 13px; color: #94a3b8;
+  }
+  .btn-logout {
+    background: rgba(255,50,50,0.1);
+    border: 1px solid rgba(255,50,50,0.3);
+    border-radius: 8px;
+    padding: 6px 14px;
+    color: #ff6b6b; font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-logout:hover { background: rgba(255,50,50,0.2); }
+
+  /* LAYOUT */
+  .container { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+  .page-title {
+    font-size: 22px; font-weight: 700; color: #fff;
+    margin-bottom: 4px;
+  }
+  .page-sub { font-size: 13px; color: #475569; margin-bottom: 28px; }
+
+  /* STAT CARDS */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: rgba(15,20,40,0.8);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  }
+
+  .stat-card.blue::before { background: linear-gradient(90deg, #0066ff, #00c8ff); }
+  .stat-card.green::before { background: linear-gradient(90deg, #00c864, #00ff88); }
+  .stat-card.orange::before { background: linear-gradient(90deg, #ff9500, #ffcc00); }
+  .stat-card.red::before { background: linear-gradient(90deg, #ff3333, #ff6b6b); }
+
+  .stat-label { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .stat-value { font-size: 32px; font-weight: 700; color: #fff; }
+  .stat-icon { position: absolute; right: 16px; top: 16px; font-size: 24px; opacity: 0.3; }
+  .stat-sub { font-size: 11px; color: #475569; margin-top: 4px; }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+  }
+
+  /* PANELS */
+  .panel {
+    background: rgba(15,20,40,0.8);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .panel-title { font-size: 14px; font-weight: 600; color: #fff; }
+  .panel-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .panel-badge.live {
+    background: rgba(0,200,100,0.1);
+    border: 1px solid rgba(0,200,100,0.3);
+    color: #00c864;
+  }
+  .panel-badge.live::before { content: '● '; font-size: 8px; }
+
+  .panel-body { padding: 20px 24px; }
+
+  /* SESSION INFO */
+  .info-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-key { font-size: 12px; color: #475569; }
+  .info-val { font-size: 12px; color: #e2e8f0; font-family: monospace; }
+  .info-val.secure { color: #00c864; }
+
+  /* RISK METER */
+  .risk-section { margin-top: 20px; }
+  .risk-label { font-size: 12px; color: #475569; margin-bottom: 8px; }
+  .risk-bar-bg {
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px; height: 8px; overflow: hidden;
+  }
+  .risk-bar {
+    height: 100%; border-radius: 4px;
+    transition: width 0.5s ease, background 0.5s ease;
+  }
+  .risk-score-val {
+    font-size: 28px; font-weight: 700; margin-top: 12px;
+  }
+
+  /* ATTACK SIMULATION */
+  .sim-section { margin-top: 20px; }
+  .btn-attack {
+    width: 100%;
+    background: rgba(255,50,50,0.1);
+    border: 1px solid rgba(255,50,50,0.3);
+    border-radius: 8px;
+    padding: 12px;
+    color: #ff6b6b; font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-bottom: 10px;
+  }
+  .btn-attack:hover { background: rgba(255,50,50,0.2); }
+
+  .btn-refresh {
+    width: 100%;
+    background: rgba(0,100,255,0.1);
+    border: 1px solid rgba(0,100,255,0.2);
+    border-radius: 8px;
+    padding: 10px;
+    color: #60a5fa; font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-refresh:hover { background: rgba(0,100,255,0.2); }
+
+  /* THREAT LOG */
+  .log-list { max-height: 420px; overflow-y: auto; }
+  .log-list::-webkit-scrollbar { width: 4px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+  .log-item {
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: start;
+  }
+  .log-item:last-child { border-bottom: none; }
+
+  .log-time { font-size: 11px; color: #475569; font-family: monospace; white-space: nowrap; }
+  .log-event { font-size: 12px; color: #e2e8f0; }
+  .log-user { font-size: 11px; color: #64748b; margin-top: 2px; }
+  .log-details { font-size: 11px; color: #475569; margin-top: 2px; }
+
+  .risk-pill {
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px;
+    white-space: nowrap;
+  }
+  .risk-pill.low { background: rgba(0,200,100,0.1); color: #00c864; }
+  .risk-pill.med { background: rgba(255,150,0,0.1); color: #ff9500; }
+  .risk-pill.high { background: rgba(255,50,50,0.1); color: #ff4444; }
+
+  /* PROTECTION CHECKLIST */
+  .check-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-icon { font-size: 16px; }
+
+  /* SIM RESULT */
+  .sim-result {
+    background: rgba(255,50,50,0.05);
+    border: 1px solid rgba(255,50,50,0.15);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 12px;
+    display: none;
+    margin-top: 10px;
+  }
+  .sim-result.show { display: block; }
+  .sim-result.blocked { border-color: rgba(255,50,50,0.3); }
+  .sim-result.allowed {
+    background: rgba(255,150,0,0.05);
+    border-color: rgba(255,150,0,0.3);
+  }
+  .sim-result .sim-title { font-weight: 600; margin-bottom: 6px; }
+  .sim-result .sim-line { color: #94a3b8; margin-bottom: 3px; }
+
+  @media (max-width: 900px) {
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+    .container { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="nav-icon">🛡️</div>
+    <div>
+      <div class="nav-title">S2G Dashboard</div>
+      <div class="nav-sub">Session Security Gateway</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="nav-user" id="nav-user">Loading...</div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="page-title">Security Monitor</div>
+  <div class="page-sub">Real-time session protection and threat detection</div>
+
+  <div class="stats-grid">
+    <div class="stat-card blue">
+      <div class="stat-icon">🔐</div>
+      <div class="stat-label">Active Sessions</div>
+      <div class="stat-value" id="stat-sessions">—</div>
+      <div class="stat-sub">Currently protected</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon">✅</div>
+      <div class="stat-label">Threats Blocked</div>
+      <div class="stat-value" id="stat-blocked">0</div>
+      <div class="stat-sub">Hijacks prevented</div>
+    </div>
+    <div class="stat-card orange">
+      <div class="stat-icon">⚠️</div>
+      <div class="stat-label">Suspicious Events</div>
+      <div class="stat-value" id="stat-suspicious">0</div>
+      <div class="stat-sub">Flagged for review</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon">🌡️</div>
+      <div class="stat-label">Your Risk Score</div>
+      <div class="stat-value" id="stat-risk">—</div>
+      <div class="stat-sub">Current session</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+
+    <!-- LEFT: Threat Log -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">📋 Threat Event Log</span>
+          <span class="panel-badge live">Live</span>
+        </div>
+        <div class="panel-body" style="padding:0 24px 16px;">
+          <div class="log-list" id="log-list">
+            <div style="color:#475569;font-size:13px;padding:20px 0;text-align:center;">Loading events...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Protection Methods -->
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <span class="panel-title">🛡️ Active Protections</span>
+        </div>
+        <div class="panel-body">
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">Device Fingerprinting</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">Binds session to browser/OS/IP combo — replay from another device is blocked</div>
+            </div>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">Fernet Cookie Encryption</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">Session token encrypted with AES-128 — raw cookie is unreadable</div>
+            </div>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">HttpOnly + SameSite Cookies</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">JavaScript cannot access session cookie — blocks XSS-based theft</div>
+            </div>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">Session Timeout (5 min idle)</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">Idle sessions auto-expire — stolen old tokens become useless</div>
+            </div>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">Risk Score Engine</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">Every request scored 0–100. Score ≥ 50 = immediate block</div>
+            </div>
+          </div>
+          <div class="check-item">
+            <span class="check-icon">✅</span>
+            <div>
+              <div style="font-weight:600;color:#00c864;">IP Change Detection</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">Sudden IP change raises risk score — MITM and relay attacks flagged</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Session Info + Simulate -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">👤 Your Session</span>
+        </div>
+        <div class="panel-body">
+          <div id="session-info">
+            <div style="color:#475569;font-size:12px;">Loading session data...</div>
+          </div>
+
+          <div class="risk-section">
+            <div class="risk-label">Current Risk Score</div>
+            <div class="risk-bar-bg">
+              <div class="risk-bar" id="risk-bar" style="width:0%;background:#00c864;"></div>
+            </div>
+            <div class="risk-score-val" id="risk-val" style="color:#00c864;">0 / 100</div>
+            <div style="font-size:11px;color:#475569;" id="risk-status">✓ Session is secure</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Simulate Attack -->
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <span class="panel-title">⚔️ Attack Simulator</span>
+        </div>
+        <div class="panel-body">
+          <div style="font-size:12px;color:#64748b;margin-bottom:14px;">
+            Simulate a real attacker stealing your session cookie and replaying it from a different device.
+          </div>
+
+          <button class="btn-attack" onclick="simulateHijack()">
+            🔴 Simulate Cookie Hijack Attack
+          </button>
+
+          <button class="btn-refresh" onclick="refreshAll()">
+            🔄 Refresh Dashboard
+          </button>
+
+          <div class="sim-result" id="sim-result"></div>
+        </div>
+      </div>
+
+      <!-- How It Works -->
+      <div class="panel" style="margin-top:20px;">
+        <div class="panel-header">
+          <span class="panel-title">⚙️ How It Works</span>
+        </div>
+        <div class="panel-body">
+          <div style="font-size:12px;color:#475569;line-height:1.8;">
+            <div style="margin-bottom:8px;"><span style="color:#00c8ff;">1. Login</span> → Server creates fingerprint from your browser, OS, and IP</div>
+            <div style="margin-bottom:8px;"><span style="color:#00c8ff;">2. Token</span> → Session data is Fernet-encrypted into your cookie</div>
+            <div style="margin-bottom:8px;"><span style="color:#00c8ff;">3. Request</span> → Every API call re-validates fingerprint + IP + expiry</div>
+            <div style="margin-bottom:8px;"><span style="color:#00c8ff;">4. Attack</span> → If cookie is stolen and replayed elsewhere, fingerprint mismatches → risk score spikes → session killed</div>
+            <div><span style="color:#00c8ff;">5. Alert</span> → Event logged with attacker's IP for forensics</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let refreshInterval;
+
+async function loadProfile() {
+  try {
+    const res = await fetch('/api/profile', { credentials: 'include' });
+    if (!res.ok) {
+      window.location.href = '/';
+      return;
+    }
+    const data = await res.json();
+
+    document.getElementById('nav-user').textContent = '👤 ' + data.username;
+
+    document.getElementById('session-info').innerHTML = `
+      <div class="info-row">
+        <span class="info-key">Username</span>
+        <span class="info-val" style="color:#60a5fa;">${data.username}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Session ID</span>
+        <span class="info-val">${data.session_id}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">IP Address</span>
+        <span class="info-val">${data.ip}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Fingerprint</span>
+        <span class="info-val">${data.fingerprint}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Login Time</span>
+        <span class="info-val">${data.created_at}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Status</span>
+        <span class="info-val secure">${data.status}</span>
+      </div>
+    `;
+  } catch(e) {
+    window.location.href = '/';
+  }
+}
+
+async function loadLog() {
+  try {
+    const res = await fetch('/api/threat-log', { credentials: 'include' });
+    const events = await res.json();
+
+    let blocked = 0, suspicious = 0;
+    const html = events.map(e => {
+      if (e.blocked) blocked++;
+      else if (e.risk_score > 0) suspicious++;
+
+      const riskClass = e.risk_score >= 50 ? 'high' : e.risk_score > 0 ? 'med' : 'low';
+      const riskLabel = e.risk_score >= 50 ? '🚨 ' + e.risk_score : e.risk_score > 0 ? '⚠️ ' + e.risk_score : '✓ 0';
+
+      return `
+        <div class="log-item">
+          <div class="log-time">${e.timestamp}</div>
+          <div>
+            <div class="log-event">${e.event}</div>
+            <div class="log-user">User: ${e.user} | IP: ${e.ip}</div>
+            <div class="log-details">${e.details}</div>
+          </div>
+          <div class="risk-pill ${riskClass}">${riskLabel}</div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('log-list').innerHTML = html || '<div style="color:#475569;font-size:13px;padding:20px 0;text-align:center;">No events yet</div>';
+    document.getElementById('stat-blocked').textContent = blocked;
+    document.getElementById('stat-suspicious').textContent = suspicious;
+  } catch(e) {}
+}
+
+async function loadActiveSessions() {
+  try {
+    const res = await fetch('/api/active-sessions', { credentials: 'include' });
+    const sessions = await res.json();
+
+    document.getElementById('stat-sessions').textContent = sessions.length;
+
+    if (sessions.length > 0) {
+      const mySession = sessions[0];
+      const score = mySession.risk_score || 0;
+      document.getElementById('stat-risk').textContent = score;
+      updateRiskBar(score);
+    }
+  } catch(e) {}
+}
+
+function updateRiskBar(score) {
+  const bar = document.getElementById('risk-bar');
+  const val = document.getElementById('risk-val');
+  const status = document.getElementById('risk-status');
+
+  bar.style.width = score + '%';
+
+  if (score === 0) {
+    bar.style.background = '#00c864';
+    val.style.color = '#00c864';
+    val.textContent = '0 / 100';
+    status.textContent = '✓ Session is secure';
+  } else if (score < 30) {
+    bar.style.background = '#00c864';
+    val.style.color = '#00c864';
+    val.textContent = score + ' / 100';
+    status.textContent = '⚠️ Low risk detected';
+  } else if (score < 50) {
+    bar.style.background = '#ff9500';
+    val.style.color = '#ff9500';
+    val.textContent = score + ' / 100';
+    status.textContent = '⚠️ Medium risk — monitoring';
+  } else {
+    bar.style.background = '#ff3333';
+    val.style.color = '#ff3333';
+    val.textContent = score + ' / 100';
+    status.textContent = '🚨 HIGH RISK — Session at risk!';
+  }
+}
+
+async function simulateHijack() {
+  const resultEl = document.getElementById('sim-result');
+  resultEl.className = 'sim-result show';
+  resultEl.innerHTML = '<div class="sim-title">⏳ Simulating attack...</div>';
+
+  try {
+    const res = await fetch('/api/simulate-hijack', {
+      method: 'POST',
+      credentials: 'include'
+    });
+    const data = await res.json();
+
+    const isBlocked = data.blocked;
+    resultEl.className = `sim-result show ${isBlocked ? 'blocked' : 'allowed'}`;
+
+    const reasonsHTML = (data.reasons || []).map(r =>
+      `<div class="sim-line">→ ${r}</div>`
+    ).join('');
+
+    resultEl.innerHTML = `
+      <div class="sim-title" style="color:${isBlocked ? '#ff4444' : '#ff9500'}">
+        ${isBlocked ? '🚨 Attack BLOCKED!' : '⚠️ Attack partially detected'}
+      </div>
+      <div class="sim-line">Risk Score: <strong>${data.risk_score}/100</strong></div>
+      ${reasonsHTML}
+      <div class="sim-line" style="margin-top:8px;color:${isBlocked ? '#ff6b6b' : '#ff9500'}">
+        ${data.message}
+      </div>
+    `;
+
+    refreshAll();
+  } catch(e) {
+    resultEl.innerHTML = '<div>Error running simulation</div>';
+  }
+}
+
+async function logout() {
+  try {
+    await fetch('/logout', { method: 'POST', credentials: 'include' });
+  } finally {
+    window.location.href = '/';
+  }
+}
+
+function refreshAll() {
+  loadProfile();
+  loadLog();
+  loadActiveSessions();
+}
+
+// Init
+refreshAll();
+refreshInterval = setInterval(refreshAll, 5000);
+</script>
+</body>
+</html>
